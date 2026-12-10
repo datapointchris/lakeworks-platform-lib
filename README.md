@@ -125,7 +125,8 @@ than a version mismatch.
 pointed at the wrong warehouse writes real data to the wrong place, and the caller cannot tell that
 from success. The target does default to `local`. But `local` needs its endpoint and catalog
 variables, and neither has a default. A cloud job missing its target therefore raises rather than
-starting.
+starting, and the `KeyError` names the unset `LAKEWORKS_TARGET` beside each unset endpoint
+variable.
 
 Every target turns on adaptive query execution, with partition coalescing and skew-join handling.
 

@@ -98,7 +98,8 @@ def catalog_config(target: Target, warehouse: str) -> dict[str, str]:
         Spark configuration keys and values.
 
     Raises:
-        KeyError: If the target is `local` and either endpoint setting is absent.
+        KeyError: If the target is `local` and either endpoint setting is absent. The message names
+            each absent one, and opens with `LAKEWORKS_TARGET` where that is unset too.
     """
     common = {
         'spark.sql.extensions': ICEBERG_EXTENSIONS,
@@ -117,11 +118,22 @@ def catalog_config(target: Target, warehouse: str) -> dict[str, str]:
             endpoint = _setting('LAKEWORKS_S3_ENDPOINT')
             catalog_uri = _setting('LAKEWORKS_CATALOG_URI')
             if endpoint is None or catalog_uri is None:
-                raise KeyError(
-                    'The local target needs both LAKEWORKS_S3_ENDPOINT and LAKEWORKS_CATALOG_URI. Set each '
-                    'as a job argument or an environment variable. The compose stack under '
-                    'tests/local-stack sets both.'
+                unset = [
+                    name for name, value in (('LAKEWORKS_S3_ENDPOINT', endpoint), ('LAKEWORKS_CATALOG_URI', catalog_uri)) if value is None
+                ]
+                missing = f'{" and ".join(unset)} {"is" if len(unset) == 1 else "are"} unset'
+                remedy = (
+                    f'Set {"it" if len(unset) == 1 else "each"} as a job argument or an environment variable. '
+                    'The compose stack under tests/local-stack sets both.'
                 )
+                if _setting('LAKEWORKS_TARGET') is None:
+                    # resolve_target fell back to local, so the missing target is as likely the
+                    # cause as the missing endpoint settings.
+                    raise KeyError(
+                        f'LAKEWORKS_TARGET is unset, so the target is local, and {missing}. '
+                        f'For a cloud run, set LAKEWORKS_TARGET to glue or emr. For a local run: {remedy}'
+                    )
+                raise KeyError(f'The target is local, and {missing}. {remedy}')
             return common | {
                 f'spark.sql.catalog.{CATALOG_NAME}.type': 'rest',
                 f'spark.sql.catalog.{CATALOG_NAME}.uri': catalog_uri,
