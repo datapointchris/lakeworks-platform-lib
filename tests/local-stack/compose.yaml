@@ -90,7 +90,9 @@ services:
       CATALOG_S3_PATH__STYLE__ACCESS: 'true'
       # Backed by a file rather than the image's default in-memory store. The warehouse below it is
       # a volume, so an in-memory catalog would forget tables whose data files survive the restart.
-      CATALOG_URI: jdbc:sqlite:file:/data/catalog.db
+      # The URI names a SQLite file inside the container and carries no user or password. Secret
+      # scanners read any JDBC URI as a credential, so the marker after it tells trufflehog to skip it.
+      CATALOG_URI: jdbc:sqlite:file:/data/catalog.db # trufflehog:ignore
     ports:
       - '8181:8181'
     volumes:
