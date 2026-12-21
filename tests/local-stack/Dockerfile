@@ -43,7 +43,9 @@ ENV SPARK_LOCAL_IP=127.0.0.1
 # with no rebuild.
 ENV PYTHONPATH=/opt/lakeworks/src
 
-# The mount is the developer's own checkout, and the container runs as root. Both writes are
-# disabled so a test run cannot leave root-owned caches behind in it.
+# The mount is the developer's own checkout, which this user cannot write to. Both caches are
+# disabled, because each would try to write there. Spark needs the user to have a name and a home.
+RUN useradd --create-home --uid 10001 lakeworks
+USER lakeworks
 ENV PYTHONDONTWRITEBYTECODE=1
 ENV PYTEST_ADDOPTS="-p no:cacheprovider"
