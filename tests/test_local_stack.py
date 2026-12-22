@@ -30,8 +30,6 @@ ROWS = [
 ]
 SCHEMA = 'animal_key string, event_type string'
 
-REQUIRED_ENVIRONMENT = ('LAKEWORKS_CATALOG_URI', 'LAKEWORKS_S3_ENDPOINT', 'LAKEWORKS_WAREHOUSE')
-
 RUN_COMMAND = 'cd tests/local-stack && docker compose run --rm spark pytest --run-local-stack'
 """How to run this file. The stack supplies the environment, so nothing here defaults."""
 
@@ -82,15 +80,14 @@ def session():
     Yields:
         The active session.
     """
-    missing = [name for name in REQUIRED_ENVIRONMENT if name not in os.environ]
-    if missing:
-        pytest.fail(f'{", ".join(missing)} unset, so there is no stack to reach. Run: {RUN_COMMAND}')
-
     if spark.resolve_target() is not spark.Target.LOCAL:
         target = os.environ['LAKEWORKS_TARGET']
         pytest.fail(f'LAKEWORKS_TARGET is {target!r}, and this file only means anything against `local`. Run: {RUN_COMMAND}')
 
-    wait_for_catalog(os.environ['LAKEWORKS_CATALOG_URI'])
+    # The library decides which settings `local` needs, and its KeyError names each absent one. The
+    # catalog's address does not depend on the warehouse, which `spark.session` reads for itself.
+    config = spark.catalog_config(spark.Target.LOCAL, warehouse='s3://unused/')
+    wait_for_catalog(config[f'spark.sql.catalog.{spark.CATALOG_NAME}.uri'])
 
     active = spark.session('local-stack-check')
     try:

@@ -241,9 +241,10 @@ id on each row writes it into a column itself, from `spark.run_id()`.
 ## Tests — the default run needs nothing but this repo
 
 The assertion builders are pure. They take arguments and return SQL. `catalog_config` builds no
-session and returns settings, though its `local` branch also reads `LAKEWORKS_S3_ENDPOINT` and
-`LAKEWORKS_CATALOG_URI`. The branches that matter are therefore tested with no Spark session and no
-AWS account. Keep new logic on that side of the line where it can be.
+session and returns Spark configuration, though its `local` branch also reads the settings that the
+[settings table](#a-first-job-names-its-tables-and-nothing-else) marks `local` only. The branches
+that matter are therefore tested with no Spark session and no AWS account. Keep new logic on that
+side of the line where it can be.
 
 Each gated marker is deselected unless its flag is passed:
 
