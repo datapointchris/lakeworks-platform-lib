@@ -6,23 +6,47 @@ state hardest to tell apart from a passing one, which is the state where nothing
 """
 
 GATED_MARKERS = {
-    'local_stack': '--run-local-stack',
+    'local_stack': 'the compose stack under tests/local-stack',
 }
-"""Marker name to the flag that selects it. A marker absent from here is not gated."""
+"""Marker name to what its tests need. Each marker's registration with pytest and its flag come from
+here, so a marker declared here is always gated."""
+
+
+def selecting_flag(marker):
+    """The flag that selects a gated marker's tests.
+
+    Args:
+        marker: A name in `GATED_MARKERS`.
+
+    Returns:
+        The flag, such as `--run-local-stack` for `local_stack`.
+    """
+    return f'--run-{marker.replace("_", "-")}'
 
 
 def pytest_addoption(parser):
-    """Register the flags the gated markers name.
+    """Add each gated marker's flag.
 
     Args:
         parser: Pytest's option parser.
     """
-    parser.addoption(
-        '--run-local-stack',
-        action='store_true',
-        default=False,
-        help='Run the tests marked `local_stack`. They need the compose stack under tests/local-stack.',
-    )
+    for marker, needs in GATED_MARKERS.items():
+        parser.addoption(
+            selecting_flag(marker),
+            action='store_true',
+            default=False,
+            help=f'Run the tests marked `{marker}`. They need {needs}.',
+        )
+
+
+def pytest_configure(config):
+    """Register each gated marker, so `pytest --markers` lists it with its flag.
+
+    Args:
+        config: The active pytest configuration.
+    """
+    for marker, needs in GATED_MARKERS.items():
+        config.addinivalue_line('markers', f'{marker}: needs {needs}. Deselected unless {selecting_flag(marker)} is passed.')
 
 
 def pytest_collection_modifyitems(config, items):
@@ -39,8 +63,8 @@ def pytest_collection_modifyitems(config, items):
     selected = []
     deselected = []
     for item in items:
-        gates = [flag for marker, flag in GATED_MARKERS.items() if marker in item.keywords]
-        if any(not config.getoption(flag) for flag in gates):
+        gates = [marker for marker in GATED_MARKERS if marker in item.keywords]
+        if any(not config.getoption(selecting_flag(marker)) for marker in gates):
             deselected.append(item)
         else:
             selected.append(item)

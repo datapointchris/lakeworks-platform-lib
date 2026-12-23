@@ -246,13 +246,12 @@ session and returns Spark configuration, though its `local` branch also reads th
 that matter are therefore tested with no Spark session and no AWS account. Keep new logic on that
 side of the line where it can be.
 
-Each gated marker is deselected unless its flag is passed:
+A test that needs more than this repo carries a gated marker, and it is deselected unless the
+marker's flag is passed. `GATED_MARKERS` in `tests/conftest.py` declares each one with what its
+tests need. pytest's marker list and the flags are both built from it. `uv run pytest --markers`
+prints each gated marker with its need and its flag.
 
-| Marker | Flag | Needs | Carried by |
-| --- | --- | --- | --- |
-| `local_stack` | `--run-local-stack` | the local lakehouse below | every test in `tests/test_local_stack.py` |
-
-A gated marker is registered only with a test carrying it. A marker that exists and selects nothing
+A gated marker is declared only with a test carrying it. A marker that exists and selects nothing
 reads, from a green run, exactly like coverage.
 
 **Deselected, never skipped.** A skip is what a test reports once it has started and found what it
