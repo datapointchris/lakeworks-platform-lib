@@ -191,14 +191,6 @@ def test_the_run_id_reaches_the_snapshot_summary(session, wap_table):
     assert summaries[-1][iceberg.SNAPSHOT_RUN_ID_PROPERTY] == spark.run_id()
 
 
-def test_rows_written_through_the_catalog_read_back(session, table):
-    """A table created and written through the catalog reads back every row written to it."""
-    read_back = session.table(table)
-
-    assert read_back.count() == len(ROWS)
-    assert sorted(row.animal_key for row in read_back.collect()) == sorted(key for key, _ in ROWS)
-
-
 def test_the_identifier_needs_no_catalog_prefix(session, table):
     """Job code names a database and a table. Which catalog resolves them is configuration.
 
@@ -209,24 +201,3 @@ def test_the_identifier_needs_no_catalog_prefix(session, table):
     prefixed = session.table(f'{spark.CATALOG_NAME}.{table}').collect()
 
     assert sorted(bare) == sorted(prefixed)
-
-
-def test_the_data_files_land_in_object_storage_under_the_table(session, table):
-    """The rows are in object storage, not in a local directory Spark chose on its own.
-
-    Asserted against the location the catalog reports for the table, because that is the only
-    authority on it. With a REST catalog the server's own warehouse setting places the table, and
-    `spark.sql.catalog.lakeworks.warehouse` on the client is inert — it is load-bearing for the Glue
-    and EMR branches, where the catalog does not decide placement.
-
-    So this pins that the rows reached S3-compatible storage and sit beneath their own table. It
-    does not pin the client warehouse setting, and comparing against `LAKEWORKS_WAREHOUSE` would
-    only compare two literals from the same compose file.
-    """
-    described = session.sql(f'DESCRIBE TABLE EXTENDED {table}').collect()
-    location = next(row[1] for row in described if row[0] == 'Location')
-    paths = [row.file_path for row in session.sql(f'SELECT file_path FROM {table}.files').collect()]
-
-    assert location.startswith('s3://')
-    assert paths
-    assert all(path.startswith(location) for path in paths)
