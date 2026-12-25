@@ -20,6 +20,9 @@ git ls-remote --tags https://github.com/datapointchris/lakeworks-platform-lib   
 Pin a tag or a commit, never a branch. A pipeline that floats on `main` gets a different library on
 every deploy. The resulting failure looks like a data problem.
 
+The package ships `py.typed`, so a pipeline's type checker reads the library's signatures and checks
+each call against them. Without the marker, mypy reads every `lakeworks` name as `Any`.
+
 `pyspark` is not a dependency, because Glue and EMR provide it. Anywhere else, install pyspark
 beside it, at the version the `dev` extra in `pyproject.toml` pins. Outside Glue and EMR, Spark
 also needs the Iceberg jars `iceberg-spark-runtime-3.5_2.12` and `iceberg-aws-bundle` on its
