@@ -9,9 +9,12 @@ name: lakeworks-local-lakehouse
 #   filesystem is on the classpath. Unmeasured against Glue, whose runtime may map the scheme
 #   itself.
 #
-# Everything else this repository calls is exercised here. A divergence found later belongs in this
-# list, because a fixture that stands in for production is worth exactly what is known about where
-# it stops doing so.
+# `test_local_stack.py` runs write-audit-publish with `grain_is_unique` and `rows_arrived` (a failing
+# audit, a clean one, and a hyphenated branch), the run id reaching the snapshot summary, and a table
+# read by its bare name. No test here runs `no_overlapping_validity` or `iceberg.maintain`.
+#
+# A divergence found later belongs in this list, because a fixture that stands in for production is
+# worth exactly what is known about where it stops doing so.
 
 # Not secrets. RustFS is created with them on first start, nothing outside this stack can reach it,
 # and they are what makes the fixture reproducible — so they belong in its definition rather than in
