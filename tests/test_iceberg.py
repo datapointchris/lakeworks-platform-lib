@@ -55,14 +55,14 @@ def test_every_assertion_substitutes_the_table_placeholder():
         iceberg.rows_arrived(),
     ]
     for assertion in assertions:
-        rendered = assertion.sql.format(table='db.tbl')
+        rendered = assertion.render('db.tbl')
         assert '{table}' not in rendered
         assert 'db.tbl' in rendered
 
 
 def test_overlapping_validity_compares_a_table_to_itself():
     assertion = iceberg.no_overlapping_validity('animal_id')
-    rendered = assertion.sql.format(table='db.dim_animal')
+    rendered = assertion.render('db.dim_animal')
 
     assert rendered.count('db.dim_animal') == 2
     assert 'valid_to IS NULL' in rendered

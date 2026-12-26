@@ -62,14 +62,25 @@ class Assertion:
 
     Attributes:
         name: Short identifier, surfaced in the `AuditFailed` message and in the audit's log lines.
-        sql: Query returning the rows that violate the assertion. `{table}` is substituted with the
-            branch-qualified table identifier.
+        sql: Query returning the rows that violate the assertion, with `{table}` where the table
+            goes. `render` substitutes it.
         description: What a violation means, for whoever reads the alert at an unhelpful hour.
     """
 
     name: str
     sql: str
     description: str
+
+    def render(self, table: str) -> str:
+        """The query, run against one table.
+
+        Args:
+            table: The identifier `{table}` becomes, such as `AuditFailed.branch_qualified`.
+
+        Returns:
+            The statement to pass to `spark.sql`.
+        """
+        return self.sql.format(table=table)
 
 
 def grain_is_unique(*key_columns: str) -> Assertion:
@@ -148,7 +159,7 @@ def evaluate(spark: SparkSession, table: str, assertions: list[Assertion]) -> li
     """
     failures = []
     for assertion in assertions:
-        violations = spark.sql(assertion.sql.format(table=table)).count()
+        violations = spark.sql(assertion.render(table)).count()
         attributes = {
             'lakeworks.schema_version': LOG_SCHEMA_VERSION,
             'lakeworks.assertion': assertion.name,

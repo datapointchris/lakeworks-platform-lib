@@ -168,7 +168,7 @@ try:
         events.writeTo(table).options(**iceberg.run_id_options()).append()
 except iceberg.AuditFailed as err:
     for assertion, _ in err.failures:
-        session.sql(assertion.sql.format(table=err.branch_qualified)).show()  # the rows that broke it
+        session.sql(assertion.render(err.branch_qualified)).show()  # the rows that broke it
     session.sql(f'ALTER TABLE {err.table} DROP BRANCH `{err.branch}`')  # once read
 ```
 
@@ -195,8 +195,8 @@ it surfaces weeks later as a number somebody does not trust.
 append to a populated table passes it. It catches an empty run only on a table the write replaces,
 or one that started empty. A pipeline that expects an empty load leaves it out on purpose.
 
-A check of your own is an `Assertion`. `{table}` in its SQL becomes the branch-qualified
-identifier:
+A check of your own is an `Assertion`. Its `render(table)` puts the identifier in place of `{table}`
+in its SQL, and the audit renders it with the branch-qualified identifier:
 
 ```python
 iceberg.Assertion(
